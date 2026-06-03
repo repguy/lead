@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { requireAuth } from "@clerk/express";
 import { db, leadsTable, searchesTable, activityTable } from "@workspace/db";
-import { eq, sql, desc, gte } from "drizzle-orm";
+import { eq, sql, desc } from "drizzle-orm";
 
 const router = Router();
+const DEFAULT_USER = "default";
 
-router.get("/stats", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/stats", async (req, res) => {
+  const userId = DEFAULT_USER;
 
   const [
     totalRow,
@@ -46,8 +46,8 @@ router.get("/stats", requireAuth(), async (req, res) => {
   });
 });
 
-router.get("/pipeline", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/pipeline", async (req, res) => {
+  const userId = DEFAULT_USER;
 
   const rows = await db.select({
     status: leadsTable.status,
@@ -65,8 +65,8 @@ router.get("/pipeline", requireAuth(), async (req, res) => {
   res.json(pipeline);
 });
 
-router.get("/top-leads", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/top-leads", async (req, res) => {
+  const userId = DEFAULT_USER;
   const limit = Number(req.query.limit) || 5;
 
   const leads = await db.select().from(leadsTable)
@@ -77,8 +77,8 @@ router.get("/top-leads", requireAuth(), async (req, res) => {
   res.json(leads);
 });
 
-router.get("/activity", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/activity", async (req, res) => {
+  const userId = DEFAULT_USER;
   const limit = Number(req.query.limit) || 10;
 
   const items = await db.select().from(activityTable)
@@ -89,8 +89,8 @@ router.get("/activity", requireAuth(), async (req, res) => {
   res.json(items);
 });
 
-router.get("/daily-stats", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/daily-stats", async (req, res) => {
+  const userId = DEFAULT_USER;
 
   const rows = await db.execute(sql`
     SELECT

@@ -1,13 +1,11 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { useClerk } from "@clerk/react";
 import { 
   LayoutDashboard, 
   Users, 
   Search, 
   MessageSquare, 
-  Settings, 
-  LogOut,
+  Settings,
   Menu
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +17,6 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
-  const { signOut } = useClerk();
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -28,10 +25,6 @@ export default function Layout({ children }: LayoutProps) {
     { href: "/outreach", label: "Outreach", icon: MessageSquare },
     { href: "/settings", label: "Settings", icon: Settings },
   ];
-
-  const handleSignOut = () => {
-    signOut({ redirectUrl: "/" });
-  };
 
   const NavLinks = () => (
     <div className="flex flex-col h-full gap-2">
@@ -55,12 +48,6 @@ export default function Layout({ children }: LayoutProps) {
           );
         })}
       </nav>
-      <div className="p-4">
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-foreground" onClick={handleSignOut}>
-          <LogOut className="w-5 h-5 mr-3" />
-          Sign Out
-        </Button>
-      </div>
     </div>
   );
 

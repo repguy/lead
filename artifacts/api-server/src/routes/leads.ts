@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { requireAuth } from "@clerk/express";
 import { db, leadsTable, activityTable } from "@workspace/db";
 import { eq, and, gte, lte, isNotNull, sql, desc } from "drizzle-orm";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@workspace/api-zod";
 
 const router = Router();
+const DEFAULT_USER = "default";
 
 function calculateScore(lead: {
   websiteStatus?: string | null;
@@ -39,47 +39,41 @@ function calculateScore(lead: {
   return Math.min(score, 100);
 }
 
-router.get("/", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/", async (req, res) => {
+  const userId = DEFAULT_USER;
   const params = ListLeadsQueryParams.parse(req.query);
-
-  let query = db.select().from(leadsTable).where(eq(leadsTable.userId, userId));
 
   const conditions = [eq(leadsTable.userId, userId)];
   if (params.status) conditions.push(eq(leadsTable.status, params.status as any));
   if (params.category) conditions.push(eq(leadsTable.category, params.category));
-  if (params.minScore !== undefined) conditions.push(gte(leadsTable.leadScore, params.minScore));
-  if (params.maxScore !== undefined) conditions.push(lte(leadsTable.leadScore, params.maxScore));
-  if (params.hasEmail === true || params.hasEmail === "true" as any) conditions.push(isNotNull(leadsTable.email));
-  if (params.minFollowers !== undefined) conditions.push(gte(leadsTable.followerCount, params.minFollowers));
-  if (params.maxFollowers !== undefined) conditions.push(lte(leadsTable.followerCount, params.maxFollowers));
+  if (params.minScore) conditions.push(gte(leadsTable.leadScore, params.minScore));
+  if (params.maxScore) conditions.push(lte(leadsTable.leadScore, params.maxScore));
+  if (params.hasWebsite === false) conditions.push(eq(leadsTable.websiteStatus, "none"));
+  if (params.hasEmail === true) conditions.push(isNotNull(leadsTable.email));
 
-  const limit = Number(params.limit) || 50;
-  const offset = Number(params.offset) || 0;
+  const leads = await db.select().from(leadsTable)
+    .where(and(...conditions))
+    .orderBy(desc(leadsTable.leadScore))
+    .limit(params.limit ?? 50)
+    .offset(params.offset ?? 0);
 
-  const [leads, totalResult] = await Promise.all([
-    db.select().from(leadsTable)
-      .where(and(...conditions))
-      .orderBy(desc(leadsTable.leadScore), desc(leadsTable.createdAt))
-      .limit(limit)
-      .offset(offset),
-    db.select({ count: sql<number>`count(*)` }).from(leadsTable).where(and(...conditions)),
-  ]);
-
-  const total = Number(totalResult[0]?.count ?? 0);
-  res.json({ leads, total });
+  res.json(leads);
 });
 
-router.post("/", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.post("/", async (req, res) => {
+  const userId = DEFAULT_USER;
   const body = CreateLeadBody.parse(req.body);
-  const score = calculateScore(body);
+  const score = calculateScore(body as any);
 
-  const [lead] = await db.insert(leadsTable).values({ ...body, leadScore: score, userId }).returning();
+  const [lead] = await db.insert(leadsTable).values({
+    ...body,
+    leadScore: score,
+    userId,
+  } as any).returning();
 
   await db.insert(activityTable).values({
-    type: "lead_created",
-    message: `New lead added: ${lead.businessName}`,
+    type: "lead_added",
+    message: `Lead added: ${lead.businessName}`,
     leadId: lead.id,
     leadName: lead.businessName,
     userId,
@@ -88,99 +82,81 @@ router.post("/", requireAuth(), async (req, res) => {
   res.status(201).json(lead);
 });
 
-router.get("/export", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
-  const params = ExportLeadsQueryParams.parse(req.query);
-
-  const conditions = [eq(leadsTable.userId, userId)];
-  if (params.status) conditions.push(eq(leadsTable.status, params.status as any));
-  if (params.category) conditions.push(eq(leadsTable.category, params.category));
-
-  const leads = await db.select().from(leadsTable).where(and(...conditions)).orderBy(desc(leadsTable.leadScore));
-
-  let data = "";
-  if (params.format === "csv") {
-    const headers = ["id","businessName","category","location","websiteStatus","websiteUrl","email","phone","leadScore","status","followerCount","createdAt"];
-    data = [headers.join(","), ...leads.map(l =>
-      headers.map(h => {
-        const v = (l as any)[h];
-        return v != null ? `"${String(v).replace(/"/g, '""')}"` : "";
-      }).join(",")
-    )].join("\n");
-  } else if (params.format === "json") {
-    data = JSON.stringify(leads, null, 2);
-  } else {
-    data = JSON.stringify(leads, null, 2);
-  }
-
-  res.json({ format: params.format, data, count: leads.length });
-});
-
-router.get("/:id", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/:id", async (req, res) => {
+  const userId = DEFAULT_USER;
   const { id } = GetLeadParams.parse({ id: Number(req.params.id) });
-
   const [lead] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.userId, userId)));
   if (!lead) return res.status(404).json({ error: "Lead not found" });
   res.json(lead);
 });
 
-router.patch("/:id", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.patch("/:id", async (req, res) => {
+  const userId = DEFAULT_USER;
   const { id } = UpdateLeadParams.parse({ id: Number(req.params.id) });
   const body = UpdateLeadBody.parse(req.body);
-
-  const existing = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.userId, userId)));
-  if (!existing[0]) return res.status(404).json({ error: "Lead not found" });
-
-  const merged = { ...existing[0], ...body };
-  const score = calculateScore(merged);
-
-  const [lead] = await db.update(leadsTable)
-    .set({ ...body, leadScore: score })
-    .where(and(eq(leadsTable.id, id), eq(leadsTable.userId, userId)))
-    .returning();
-
-  if (body.status && body.status !== existing[0].status) {
-    await db.insert(activityTable).values({
-      type: "status_changed",
-      message: `${lead.businessName} moved to ${body.status.replace("_", " ")}`,
-      leadId: lead.id,
-      leadName: lead.businessName,
-      userId,
-    });
-  } else {
-    await db.insert(activityTable).values({
-      type: "lead_updated",
-      message: `Lead updated: ${lead.businessName}`,
-      leadId: lead.id,
-      leadName: lead.businessName,
-      userId,
-    });
-  }
-
-  res.json(lead);
-});
-
-router.delete("/:id", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
-  const { id } = DeleteLeadParams.parse({ id: Number(req.params.id) });
-
-  const [deleted] = await db.delete(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.userId, userId))).returning();
-  if (!deleted) return res.status(404).json({ error: "Lead not found" });
-  res.status(204).send();
-});
-
-router.post("/:id/score", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
-  const { id } = ScoreLeadParams.parse({ id: Number(req.params.id) });
 
   const [existing] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.userId, userId)));
   if (!existing) return res.status(404).json({ error: "Lead not found" });
 
-  const score = calculateScore(existing);
-  const [lead] = await db.update(leadsTable).set({ leadScore: score }).where(eq(leadsTable.id, id)).returning();
-  res.json(lead);
+  const merged = { ...existing, ...body };
+  const newScore = calculateScore(merged as any);
+
+  const [updated] = await db.update(leadsTable)
+    .set({ ...body, leadScore: newScore, updatedAt: new Date() } as any)
+    .where(eq(leadsTable.id, id))
+    .returning();
+
+  if (body.status && body.status !== existing.status) {
+    await db.insert(activityTable).values({
+      type: "status_changed",
+      message: `${existing.businessName} moved to ${body.status}`,
+      leadId: id,
+      leadName: existing.businessName,
+      userId,
+    });
+  }
+
+  res.json(updated);
+});
+
+router.delete("/:id", async (req, res) => {
+  const userId = DEFAULT_USER;
+  const { id } = DeleteLeadParams.parse({ id: Number(req.params.id) });
+  const [existing] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.userId, userId)));
+  if (!existing) return res.status(404).json({ error: "Lead not found" });
+
+  await db.delete(leadsTable).where(eq(leadsTable.id, id));
+  res.status(204).send();
+});
+
+router.post("/:id/score", async (req, res) => {
+  const userId = DEFAULT_USER;
+  const { id } = ScoreLeadParams.parse({ id: Number(req.params.id) });
+  const [lead] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.userId, userId)));
+  if (!lead) return res.status(404).json({ error: "Lead not found" });
+
+  const score = calculateScore(lead as any);
+  const [updated] = await db.update(leadsTable).set({ leadScore: score, updatedAt: new Date() }).where(eq(leadsTable.id, id)).returning();
+  res.json({ leadScore: updated.leadScore });
+});
+
+router.get("/export", async (req, res) => {
+  const userId = DEFAULT_USER;
+  const params = ExportLeadsQueryParams.parse(req.query);
+
+  const leads = await db.select().from(leadsTable)
+    .where(eq(leadsTable.userId, userId))
+    .orderBy(desc(leadsTable.leadScore));
+
+  if (params.format === "csv") {
+    const headers = ["id","businessName","category","location","websiteStatus","websiteUrl","email","phone","leadScore","status","notes"];
+    const rows = leads.map(l => headers.map(h => JSON.stringify((l as any)[h] ?? "")).join(","));
+    res.setHeader("Content-Type", "text/csv");
+    res.setHeader("Content-Disposition", "attachment; filename=leads.csv");
+    res.send([headers.join(","), ...rows].join("\n"));
+  } else {
+    res.json(leads);
+  }
 });
 
 export default router;

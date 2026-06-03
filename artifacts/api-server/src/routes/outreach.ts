@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { requireAuth } from "@clerk/express";
 import { db, outreachHistoryTable, leadsTable, activityTable } from "@workspace/db";
 import { eq, and, desc } from "drizzle-orm";
 import { GenerateOutreachBody, ListOutreachHistoryQueryParams } from "@workspace/api-zod";
 
 const router = Router();
+const DEFAULT_USER = "default";
 
 function generateOutreachDrafts(
   businessName: string,
@@ -32,7 +32,7 @@ function generateOutreachDrafts(
       ? `Hi! I work with local ${category.toLowerCase()} to get them more customers online. ${noWebsite ? `${businessName} doesn't have a website yet` : `I noticed ${businessName}'s online presence`} — I'd love to help. Free to connect?`
       : `I specialize in web solutions for local ${category.toLowerCase()}. ${websiteLine} for ${businessName}. I'd welcome the opportunity to discuss how a strong digital presence could grow your business.`;
 
-  const emailDraft = `Subject: ${noWebsite ? "Get ${businessName} Online" : `Improve ${businessName}'s Website`} — Quick Opportunity
+  const emailDraft = `Subject: ${noWebsite ? `Get ${businessName} Online` : `Improve ${businessName}'s Website`} — Quick Opportunity
 
 ${greeting},
 
@@ -72,8 +72,8 @@ ${closing},
   return { shortMessage, emailDraft, followUpDraft };
 }
 
-router.post("/", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.post("/", async (req, res) => {
+  const userId = DEFAULT_USER;
   const body = GenerateOutreachBody.parse(req.body);
   const tone = body.tone ?? "professional";
 
@@ -108,8 +108,8 @@ router.post("/", requireAuth(), async (req, res) => {
   res.json({ leadId: body.leadId, ...drafts, generatedAt: new Date().toISOString() });
 });
 
-router.get("/history", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/history", async (req, res) => {
+  const userId = DEFAULT_USER;
   const params = ListOutreachHistoryQueryParams.parse(req.query);
 
   let rows;

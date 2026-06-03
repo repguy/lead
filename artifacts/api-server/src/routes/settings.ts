@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { requireAuth } from "@clerk/express";
 import { db, userSettingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { UpdateSettingsBody } from "@workspace/api-zod";
 
 const router = Router();
+const DEFAULT_USER = "default";
 
 async function getOrCreateSettings(userId: string) {
   const [existing] = await db.select().from(userSettingsTable).where(eq(userSettingsTable.userId, userId));
@@ -22,20 +22,18 @@ async function getOrCreateSettings(userId: string) {
   return created;
 }
 
-router.get("/", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
-  const settings = await getOrCreateSettings(userId);
+router.get("/", async (req, res) => {
+  const settings = await getOrCreateSettings(DEFAULT_USER);
   res.json(settings);
 });
 
-router.patch("/", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.patch("/", async (req, res) => {
   const body = UpdateSettingsBody.parse(req.body);
-  await getOrCreateSettings(userId);
+  await getOrCreateSettings(DEFAULT_USER);
 
   const [updated] = await db.update(userSettingsTable)
     .set(body)
-    .where(eq(userSettingsTable.userId, userId))
+    .where(eq(userSettingsTable.userId, DEFAULT_USER))
     .returning();
 
   res.json(updated);

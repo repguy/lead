@@ -1,16 +1,10 @@
 import { Router } from "express";
-import { requireAuth } from "@clerk/express";
 import { db, searchesTable, leadsTable, activityTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { CreateSearchBody, GetSearchParams } from "@workspace/api-zod";
 
 const router = Router();
-
-const BUSINESS_CATEGORIES = [
-  "Restaurants", "Cafes", "Salons", "Barbers", "Gyms",
-  "Auto repair shops", "Clinics", "Real estate agencies", "Tutors", "Local stores",
-  "Bakeries", "Florists", "Plumbers", "Electricians", "Dentists",
-];
+const DEFAULT_USER = "default";
 
 const WEBSITE_STATUSES = ["none", "none", "weak", "none", "moderate", "weak"] as const;
 const LEAD_STATUSES = ["new", "new", "new", "qualified"] as const;
@@ -58,8 +52,8 @@ function generateFakeLeads(location: string, categories: string[], count: number
   });
 }
 
-router.get("/", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/", async (req, res) => {
+  const userId = DEFAULT_USER;
   const searches = await db.select().from(searchesTable)
     .where(eq(searchesTable.userId, userId))
     .orderBy(desc(searchesTable.createdAt))
@@ -67,8 +61,8 @@ router.get("/", requireAuth(), async (req, res) => {
   res.json(searches);
 });
 
-router.post("/", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.post("/", async (req, res) => {
+  const userId = DEFAULT_USER;
   const body = CreateSearchBody.parse(req.body);
 
   const [search] = await db.insert(searchesTable).values({
@@ -100,8 +94,8 @@ router.post("/", requireAuth(), async (req, res) => {
   res.status(201).json({ search: completedSearch, leadsCreated: createdLeads.length, leads: createdLeads });
 });
 
-router.get("/:id", requireAuth(), async (req, res) => {
-  const userId = req.auth.userId!;
+router.get("/:id", async (req, res) => {
+  const userId = DEFAULT_USER;
   const { id } = GetSearchParams.parse({ id: Number(req.params.id) });
   const [search] = await db.select().from(searchesTable).where(eq(searchesTable.id, id));
   if (!search || search.userId !== userId) return res.status(404).json({ error: "Search not found" });
