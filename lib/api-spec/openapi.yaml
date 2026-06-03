@@ -3,13 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: LeadFinder AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: leads
+    description: Lead management
+  - name: searches
+    description: Lead discovery searches
+  - name: outreach
+    description: AI outreach drafts
+  - name: dashboard
+    description: Dashboard stats and summaries
+  - name: settings
+    description: User settings
+
 paths:
   /healthz:
     get:
@@ -24,6 +35,391 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /leads:
+    get:
+      operationId: listLeads
+      tags: [leads]
+      summary: List all leads
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: minScore
+          in: query
+          schema:
+            type: integer
+        - name: maxScore
+          in: query
+          schema:
+            type: integer
+        - name: hasWebsite
+          in: query
+          schema:
+            type: boolean
+        - name: hasEmail
+          in: query
+          schema:
+            type: boolean
+        - name: minFollowers
+          in: query
+          schema:
+            type: integer
+        - name: maxFollowers
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadList"
+    post:
+      operationId: createLead
+      tags: [leads]
+      summary: Create a new lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadInput"
+      responses:
+        "201":
+          description: Created lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+
+  /leads/{id}:
+    get:
+      operationId: getLead
+      tags: [leads]
+      summary: Get a lead by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadUpdate"
+      responses:
+        "200":
+          description: Updated lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteLead
+      tags: [leads]
+      summary: Delete a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /leads/{id}/score:
+    post:
+      operationId: scoreLead
+      tags: [leads]
+      summary: Recalculate lead score
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated lead with new score
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+
+  /leads/export:
+    get:
+      operationId: exportLeads
+      tags: [leads]
+      summary: Export leads
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [csv, json, excel]
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Exported data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportResult"
+
+  /searches:
+    get:
+      operationId: listSearches
+      tags: [searches]
+      summary: List recent searches
+      responses:
+        "200":
+          description: Recent searches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Search"
+    post:
+      operationId: createSearch
+      tags: [searches]
+      summary: Run a new lead discovery search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchInput"
+      responses:
+        "201":
+          description: Search started with discovered leads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+
+  /searches/{id}:
+    get:
+      operationId: getSearch
+      tags: [searches]
+      summary: Get search details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Search
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Search"
+
+  /outreach:
+    post:
+      operationId: generateOutreach
+      tags: [outreach]
+      summary: Generate AI outreach drafts for a lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OutreachRequest"
+      responses:
+        "200":
+          description: Generated outreach drafts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutreachDrafts"
+
+  /outreach/history:
+    get:
+      operationId: listOutreachHistory
+      tags: [outreach]
+      summary: List outreach history
+      parameters:
+        - name: leadId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Outreach history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OutreachHistory"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/pipeline:
+    get:
+      operationId: getPipeline
+      tags: [dashboard]
+      summary: Get lead pipeline by status
+      responses:
+        "200":
+          description: Pipeline breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PipelineStage"
+
+  /dashboard/top-leads:
+    get:
+      operationId: getTopLeads
+      tags: [dashboard]
+      summary: Get top-scored leads
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Top leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+
+  /dashboard/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/daily-stats:
+    get:
+      operationId: getDailyStats
+      tags: [dashboard]
+      summary: Get daily lead discovery stats (last 14 days)
+      responses:
+        "200":
+          description: Daily stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyStatItem"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get user settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +430,342 @@ components:
       required:
         - status
 
+    Lead:
+      type: object
+      required: [id, businessName, category, location, leadScore, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        businessName:
+          type: string
+        category:
+          type: string
+        location:
+          type: string
+        websiteStatus:
+          type: string
+          enum: [none, weak, moderate, strong]
+        websiteUrl:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        instagramUrl:
+          type: ["string", "null"]
+        facebookUrl:
+          type: ["string", "null"]
+        linkedinUrl:
+          type: ["string", "null"]
+        tiktokUrl:
+          type: ["string", "null"]
+        followerCount:
+          type: ["integer", "null"]
+        businessRating:
+          type: ["number", "null"]
+        leadScore:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [new, qualified, contacted, follow_up, interested, closed_won, closed_lost]
+        outreachCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    LeadList:
+      type: object
+      required: [leads, total]
+      properties:
+        leads:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+        total:
+          type: integer
+
+    LeadInput:
+      type: object
+      required: [businessName, category, location]
+      properties:
+        businessName:
+          type: string
+        category:
+          type: string
+        location:
+          type: string
+        websiteStatus:
+          type: string
+          enum: [none, weak, moderate, strong]
+        websiteUrl:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        instagramUrl:
+          type: string
+        facebookUrl:
+          type: string
+        linkedinUrl:
+          type: string
+        tiktokUrl:
+          type: string
+        followerCount:
+          type: integer
+        businessRating:
+          type: number
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [new, qualified, contacted, follow_up, interested, closed_won, closed_lost]
+
+    LeadUpdate:
+      type: object
+      properties:
+        businessName:
+          type: string
+        category:
+          type: string
+        location:
+          type: string
+        websiteStatus:
+          type: string
+          enum: [none, weak, moderate, strong]
+        websiteUrl:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        instagramUrl:
+          type: string
+        facebookUrl:
+          type: string
+        linkedinUrl:
+          type: string
+        tiktokUrl:
+          type: string
+        followerCount:
+          type: integer
+        businessRating:
+          type: number
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [new, qualified, contacted, follow_up, interested, closed_won, closed_lost]
+
+    Search:
+      type: object
+      required: [id, location, categories, status, leadsFound, createdAt]
+      properties:
+        id:
+          type: integer
+        location:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        leadsFound:
+          type: integer
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+
+    SearchInput:
+      type: object
+      required: [location, categories]
+      properties:
+        location:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        country:
+          type: string
+        minFollowers:
+          type: integer
+        maxFollowers:
+          type: integer
+
+    SearchResult:
+      type: object
+      required: [search, leadsCreated]
+      properties:
+        search:
+          $ref: "#/components/schemas/Search"
+        leadsCreated:
+          type: integer
+        leads:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+
+    OutreachRequest:
+      type: object
+      required: [leadId]
+      properties:
+        leadId:
+          type: integer
+        tone:
+          type: string
+          enum: [professional, friendly, casual]
+
+    OutreachDrafts:
+      type: object
+      required: [leadId, shortMessage, emailDraft, followUpDraft]
+      properties:
+        leadId:
+          type: integer
+        shortMessage:
+          type: string
+        emailDraft:
+          type: string
+        followUpDraft:
+          type: string
+        generatedAt:
+          type: string
+
+    OutreachHistory:
+      type: object
+      required: [id, leadId, leadName, shortMessage, emailDraft, followUpDraft, createdAt]
+      properties:
+        id:
+          type: integer
+        leadId:
+          type: integer
+        leadName:
+          type: string
+        shortMessage:
+          type: string
+        emailDraft:
+          type: string
+        followUpDraft:
+          type: string
+        createdAt:
+          type: string
+
+    DashboardStats:
+      type: object
+      required: [totalLeads, qualifiedLeads, contactedLeads, interestedLeads, closedWon, closedLost, avgLeadScore, totalSearches]
+      properties:
+        totalLeads:
+          type: integer
+        qualifiedLeads:
+          type: integer
+        contactedLeads:
+          type: integer
+        interestedLeads:
+          type: integer
+        closedWon:
+          type: integer
+        closedLost:
+          type: integer
+        avgLeadScore:
+          type: number
+        totalSearches:
+          type: integer
+        leadsThisWeek:
+          type: integer
+        leadsLastWeek:
+          type: integer
+
+    PipelineStage:
+      type: object
+      required: [status, count, percentage]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+        percentage:
+          type: number
+
+    ActivityItem:
+      type: object
+      required: [id, type, message, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [lead_created, lead_updated, search_completed, outreach_generated, status_changed]
+        message:
+          type: string
+        leadId:
+          type: ["integer", "null"]
+        leadName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    DailyStatItem:
+      type: object
+      required: [date, leadsFound, leadsQualified]
+      properties:
+        date:
+          type: string
+        leadsFound:
+          type: integer
+        leadsQualified:
+          type: integer
+
+    ExportResult:
+      type: object
+      required: [format, data, count]
+      properties:
+        format:
+          type: string
+        data:
+          type: string
+        count:
+          type: integer
+
+    UserSettings:
+      type: object
+      required: [id, minFollowers, maxFollowers, defaultCategories, preferredTone]
+      properties:
+        id:
+          type: integer
+        minFollowers:
+          type: integer
+        maxFollowers:
+          type: integer
+        defaultCategories:
+          type: array
+          items:
+            type: string
+        preferredTone:
+          type: string
+          enum: [professional, friendly, casual]
+        aiModel:
+          type: string
+
+    SettingsUpdate:
+      type: object
+      properties:
+        minFollowers:
+          type: integer
+        maxFollowers:
+          type: integer
+        defaultCategories:
+          type: array
+          items:
+            type: string
+        preferredTone:
+          type: string
+          enum: [professional, friendly, casual]
+        aiModel:
+          type: string

@@ -1,0 +1,163 @@
+Build a mobile-first web application called "LeadFinder AI".
+
+Purpose:
+Help users discover small businesses that are likely to need a website or digital presence improvements. The app should focus on lead discovery, qualification, organization, and personalized outreach draft generation.
+
+Core Features:
+
+1. Dashboard
+
+- Total leads found
+- Qualified leads
+- Leads contacted
+- Response tracking
+- Conversion tracking
+- Daily lead discovery statistics
+
+2. Lead Discovery
+
+- Search by country, city, region, or custom location
+- Search by business category
+- Examples:
+  - Restaurants
+  - Cafes
+  - Salons
+  - Barbers
+  - Gyms
+  - Auto repair shops
+  - Clinics
+  - Real estate agencies
+  - Tutors
+  - Local stores
+- Support multiple categories at once
+
+3. Lead Qualification Engine
+   For every lead calculate a Lead Opportunity Score from 0-100.
+
+Scoring factors:
+
+- No website detected
+- Weak website detected
+- Public contact email available
+- Social media profile available
+- Active posting in recent period
+- Business rating available
+- Contact options available
+
+4. Social Profile Analysis
+   Store:
+
+- Instagram profile URL
+- Facebook page URL
+- LinkedIn company page URL
+- TikTok profile URL
+
+Follower targeting:
+
+- Minimum followers: 500
+- Maximum followers: 20,000
+
+Allow users to modify these thresholds.
+
+5. Lead Database
+   Store:
+
+- Business name
+- Category
+- Location
+- Website status
+- Website URL
+- Email
+- Phone
+- Social links
+- Lead score
+- Notes
+- Status
+
+Statuses:
+
+- New
+- Qualified
+- Contacted
+- Follow Up
+- Interested
+- Closed Won
+- Closed Lost
+
+6. AI Outreach Assistant
+   Generate personalized outreach drafts.
+
+Inputs:
+
+- Business name
+- Category
+- Social presence
+- Website status
+
+Outputs:
+
+- Short outreach message
+- Email draft
+- Follow-up draft
+
+Important:
+Generate drafts only for user review.
+Do not automatically send messages.
+
+7. Lead Filtering
+   Filter by:
+
+- Lead score
+- Category
+- Location
+- Follower count
+- Website status
+- Contact availability
+- Outreach status
+
+8. Export System
+   Export:
+
+- CSV
+- Excel
+- JSON
+
+9. Mobile First Design
+   Requirements:
+
+- Fully responsive
+- Optimized for Android phones
+- Fast loading
+- Dark mode
+- Clean modern UI
+- Dashboard cards
+- Search filters
+- Lead tables
+- Detail drawer for lead information
+
+10. Security
+
+- User authentication
+- Private lead database
+- Rate limiting
+- Activity logging
+
+11. Future Expansion Ready
+    Architecture should support future additions such as:
+
+- CRM features
+- Team collaboration
+- Analytics
+- AI lead scoring improvements
+- Additional data integrations
+
+Design Style:
+
+- Modern SaaS
+- Dark theme by default
+- Professional sales dashboard appearance
+- Smooth animations
+- Mobile-first experience
+
+Goal:
+Create a powerful lead discovery and qualification platform that helps users find businesses that may benefit from website services while keeping outreach human-reviewed and compliant with platform policies.
